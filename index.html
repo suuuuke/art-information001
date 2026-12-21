@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>艺术参考资料库 · MVP</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #f6f4ef;
+      color: #222;
+    }
+    header {
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      background: #f6f4eff5;
+      backdrop-filter: blur(6px);
+      z-index: 10;
+      border-bottom: 1px solid #ddd;
+    }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    #search {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    #filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .facet {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+    .facet-label {
+      font-size: 12px;
+      color: #666;
+      margin-right: 2px;
+    }
+    .chip {
+      border: 1px solid #ccc;
+      background: #fff;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: #222;
+      color: #fff;
+      border-color: #222;
+    }
+    #count {
+      font-size: 12px;
+      color: #666;
+      margin-top: 8px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px #0001;
+      cursor: pointer;
+    }
+    .card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      background: #ddd;
+    }
+    .card-body { padding: 8px; }
+    .card h3 {
+      font-size: 14px;
+      margin: 0 0 4px;
+      line-height: 1.3;
+    }
+    .card p {
+      font-size: 12px;
+      color: #666;
+      margin: 0 0 6px;
+    }
+    .tags span {
+      display: inline-block;
+      font-size: 11px;
+      background: #eee;
+      border-radius: 4px;
+      padding: 2px 5px;
+      margin: 2px 2px 0 0;
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: #000a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal[hidden] { display: none; }
+    .modal-content {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 90vh;
+      overflow: auto;
+      padding: 16px;
+    }
+    .modal-content img {
+      max-width: 100%;
+      max-height: 55vh;
+      display: block;
+      margin: 0 auto 12px;
+      object-fit: contain;
+    }
+    .modal-content h2 { font-size: 18px; margin: 0 0 8px; }
+    dl {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 6px 10px;
+      font-size: 13px;
+    }
+    dt { color: #666; }
+    dd { margin: 0; }
+    @media (max-width: 480px) {
+      main { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 10px; }
+      .card h3 { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>艺术参考资料库 · MVP</h1>
+  <input id="search" placeholder="搜索标题、标签、说明…">
+  <div id="filters"></div>
+  <div id="count"></div>
+</header>
+
+<main id="grid"></main>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-content"></div>
+</div>
+
+<script src="data.js"></script>
+<script>
+  const facets = [
+    { key: "period", label: "时间" },
+    { key: "region", label: "地域" },
+    { key: "style", label: "风格" },
+    { key: "category", label: "门类" },
+    { key: "medium", label: "媒介" },
+    { key: "scene", label: "场景" },
+    { key: "costume", label: "服装要素" }
+  ];
+
+  const state = {
+    q: "",
+    selected: Object.fromEntries(facets.map(f => [f.key, new Set()]))
+  };
+
+  function vals(item, key) {
+    const v = item[key];
+    if (Array.isArray(v)) return v;
+    return v ? [v] : [];
+  }
+
+  function allText(item) {
+    return [
+      item.title, item.note, item.period, item.region,
+      item.category, item.medium, item.climate, item.source,
+      ...(item.style || []), ...(item.scene || []), ...(item.costume || [])
+    ].filter(Boolean).join(" ").toLowerCase();
+  }
+
+  function buildFilters() {
+    const box = document.getElementById("filters");
+    box.innerHTML = "";
+
+    facets.forEach(f => {
+      const values = [...new Set(ART_DATA.flatMap(d => vals(d, f.key)))].sort();
+      if (!values.length) return;
+
+      const group = document.createElement("div");
+      group.className = "facet";
+      group.innerHTML = `<span class="facet-label">${f.label}</span>`;
+
+      values.forEach(v => {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.textContent = v;
+        btn.onclick = () => {
+          const s = state.selected[f.key];
+          if (s.has(v)) s.delete(v);
+          else s.add(v);
+          btn.classList.toggle("active");
+          render();
+        };
+        group.appendChild(btn);
+      });
+
+      box.appendChild(group);
+    });
+  }
+
+  function match(item) {
+    if (state.q && !allText(item).includes(state.q)) return false;
+
+    for (const f of facets) {
+      const s = state.selected[f.key];
+      if (s.size === 0) continue;
+
+      const itemVals = vals(item, f.key);
+      if (![...s].some(v => itemVals.includes(v))) return false;
+    }
+    return true;
+  }
+
+  function render() {
+    const grid = document.getElementById("grid");
+    const list = ART_DATA.filter(match);
+    document.getElementById("count").textContent = `共 ${list.length} 条`;
+
+    grid.innerHTML = list.map(d => `
+      <article class="card" data-id="${d.id}">
+        <img src="${d.image}" alt="${d.title}" loading="lazy">
+        <div class="card-body">
+          <h3>${d.title}</h3>
+          <p>${[d.period, d.region, d.category].filter(Boolean).join(" · ")}</p>
+          <div class="tags">
+            ${[...vals(d, "style"), ...vals(d, "costume")].slice(0, 4)
+              .map(t => `<span>${t}</span>`).join("")}
+          </div>
+        </div>
+      </article>
+    `).join("");
+
+    grid.querySelectorAll(".card").forEach(c => {
+      c.onclick = () => openModal(c.dataset.id);
+    });
+  }
+
+  const modal = document.getElementById("modal");
+
+  function openModal(id) {
+    const d = ART_DATA.find(x => x.id === id);
+    if (!d) return;
+
+    modal.hidden = false;
+    modal.querySelector(".modal-content").innerHTML = `
+      <img src="${d.image}" alt="${d.title}">
+      <h2>${d.title}</h2>
+      <dl>
+        ${facets.map(f => `
+          <dt>${f.label}</dt>
+          <dd>${vals(d, f.key).join("、") || "—"}</dd>
+        `).join("")}
+        <dt>来源</dt><dd>${d.source || "—"}</dd>
+        <dt>许可</dt><dd>${d.license || "—"}</dd>
+        <dt>备注</dt><dd>${d.note || "—"}</dd>
+      </dl>
+    `;
+  }
+
+  modal.onclick = e => {
+    if (e.target === modal) modal.hidden = true;
+  };
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") modal.hidden = true;
+  });
+
+  document.getElementById("search").oninput = e => {
+    state.q = e.target.value.trim().toLowerCase();
+    render();
+  };
+
+  buildFilters();
+  render();
+</script>
+</body>
+</html>
