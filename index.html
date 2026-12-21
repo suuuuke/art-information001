@@ -162,14 +162,17 @@
 
 <script src="data.js"></script>
 <script>
-  const facets = [
-    { key: "period", label: "时间" },
-    { key: "region", label: "地域" },
-    { key: "style", label: "风格" },
-    { key: "category", label: "门类" },
-    { key: "medium", label: "媒介" },
-    { key: "scene", label: "场景" },
-    { key: "costume", label: "服装要素" }
+const facets = [
+  { key: "period", label: "时间" },
+  { key: "continent", label: "大洲" },
+  { key: "country", label: "国家/地区" },
+  { key: "historicalEntity", label: "历史政体" }
+  { key: "cultureArea", label: "文化区域" },
+  { key: "style", label: "风格" },
+  { key: "category", label: "门类" },
+  { key: "medium", label: "媒介" },
+  { key: "scene", label: "场景" },
+  { key: "costume", label: "服装要素" }
   ];
 
   const state = {
@@ -184,12 +187,18 @@
   }
 
   function allText(item) {
-    return [
-      item.title, item.note, item.period, item.region,
-      item.category, item.medium, item.climate, item.source,
-      ...(item.style || []), ...(item.scene || []), ...(item.costume || [])
-    ].filter(Boolean).join(" ").toLowerCase();
-  }
+  return [
+    item.title, item.note, item.period, item.workDate,
+    item.category, item.medium, item.climate, item.source,
+    ...(item.continent || []),
+    ...(item.country || []),
+    ...(item.cultureArea || []),
+    ...(item.historicalEntity || []),
+    ...(item.style || []),
+    ...(item.scene || []),
+    ...(item.costume || [])
+  ].filter(Boolean).join(" ").toLowerCase();
+}
 
   function buildFilters() {
     const box = document.getElementById("filters");
@@ -244,7 +253,7 @@
         <img src="${d.image}" alt="${d.title}" loading="lazy">
         <div class="card-body">
           <h3>${d.title}</h3>
-          <p>${[d.period, d.region, d.category].filter(Boolean).join(" · ")}</p>
+          <p>${[d.period, ...(d.continent || []), ...(d.country || []), d.category].filter(Boolean).join(" · ")}</p>
           <div class="tags">
             ${[...vals(d, "style"), ...vals(d, "costume")].slice(0, 4)
               .map(t => `<span>${t}</span>`).join("")}
@@ -269,10 +278,18 @@
       <img src="${d.image}" alt="${d.title}">
       <h2>${d.title}</h2>
       <dl>
-        ${facets.map(f => `
-          <dt>${f.label}</dt>
-          <dd>${vals(d, f.key).join("、") || "—"}</dd>
-        `).join("")}
+                ${facets.map(f => {
+          if (f.key === "style") {
+            const styles = vals(d, "style");
+            const styleHtml = styles.map(s => {
+              const m = window.ART_MOVEMENTS && window.ART_MOVEMENTS[s];
+              return m ? `${s}（${m.spanLabel}）` : s;
+            }).join("、") || "—";
+            return `<dt>${f.label}</dt><dd>${styleHtml}</dd>`;
+          }
+          return `<dt>${f.label}</dt><dd>${vals(d, f.key).join("、") || "—"}</dd>`;
+        }).join("")}
+        <dt>作品年代</dt><dd>${d.workDate || "—"}</dd>
         <dt>来源</dt><dd>${d.source || "—"}</dd>
         <dt>许可</dt><dd>${d.license || "—"}</dd>
         <dt>备注</dt><dd>${d.note || "—"}</dd>
