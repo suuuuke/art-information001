@@ -166,27 +166,27 @@ const facets = [
   { key: "period", label: "时间" },
   { key: "continent", label: "大洲" },
   { key: "country", label: "国家/地区" },
-  { key: "historicalEntity", label: "历史政体" }
+  { key: "historicalEntity", label: "历史政体" },
   { key: "cultureArea", label: "文化区域" },
   { key: "style", label: "风格" },
   { key: "category", label: "门类" },
   { key: "medium", label: "媒介" },
   { key: "scene", label: "场景" },
   { key: "costume", label: "服装要素" }
-  ];
+];
 
-  const state = {
-    q: "",
-    selected: Object.fromEntries(facets.map(f => [f.key, new Set()]))
-  };
+const state = {
+  q: "",
+  selected: Object.fromEntries(facets.map(f => [f.key, new Set()]))
+};
 
-  function vals(item, key) {
-    const v = item[key];
-    if (Array.isArray(v)) return v;
-    return v ? [v] : [];
-  }
+function vals(item, key) {
+  const v = item[key];
+  if (Array.isArray(v)) return v;
+  return v ? [v] : [];
+}
 
-  function allText(item) {
+function allText(item) {
   return [
     item.title, item.note, item.period, item.workDate,
     item.category, item.medium, item.climate, item.source,
@@ -200,118 +200,118 @@ const facets = [
   ].filter(Boolean).join(" ").toLowerCase();
 }
 
-  function buildFilters() {
-    const box = document.getElementById("filters");
-    box.innerHTML = "";
+function buildFilters() {
+  const box = document.getElementById("filters");
+  box.innerHTML = "";
 
-    facets.forEach(f => {
-      const values = [...new Set(ART_DATA.flatMap(d => vals(d, f.key)))].sort();
-      if (!values.length) return;
+  facets.forEach(f => {
+    const values = [...new Set(ART_DATA.flatMap(d => vals(d, f.key)))].sort();
+    if (!values.length) return;
 
-      const group = document.createElement("div");
-      group.className = "facet";
-      group.innerHTML = `<span class="facet-label">${f.label}</span>`;
+    const group = document.createElement("div");
+    group.className = "facet";
+    group.innerHTML = `<span class="facet-label">${f.label}</span>`;
 
-      values.forEach(v => {
-        const btn = document.createElement("button");
-        btn.className = "chip";
-        btn.textContent = v;
-        btn.onclick = () => {
-          const s = state.selected[f.key];
-          if (s.has(v)) s.delete(v);
-          else s.add(v);
-          btn.classList.toggle("active");
-          render();
-        };
-        group.appendChild(btn);
-      });
-
-      box.appendChild(group);
+    values.forEach(v => {
+      const btn = document.createElement("button");
+      btn.className = "chip";
+      btn.textContent = v;
+      btn.onclick = () => {
+        const s = state.selected[f.key];
+        if (s.has(v)) s.delete(v);
+        else s.add(v);
+        btn.classList.toggle("active");
+        render();
+      };
+      group.appendChild(btn);
     });
-  }
 
-  function match(item) {
-    if (state.q && !allText(item).includes(state.q)) return false;
-
-    for (const f of facets) {
-      const s = state.selected[f.key];
-      if (s.size === 0) continue;
-
-      const itemVals = vals(item, f.key);
-      if (![...s].some(v => itemVals.includes(v))) return false;
-    }
-    return true;
-  }
-
-  function render() {
-    const grid = document.getElementById("grid");
-    const list = ART_DATA.filter(match);
-    document.getElementById("count").textContent = `共 ${list.length} 条`;
-
-    grid.innerHTML = list.map(d => `
-      <article class="card" data-id="${d.id}">
-        <img src="${d.image}" alt="${d.title}" loading="lazy">
-        <div class="card-body">
-          <h3>${d.title}</h3>
-          <p>${[d.period, ...(d.continent || []), ...(d.country || []), d.category].filter(Boolean).join(" · ")}</p>
-          <div class="tags">
-            ${[...vals(d, "style"), ...vals(d, "costume")].slice(0, 4)
-              .map(t => `<span>${t}</span>`).join("")}
-          </div>
-        </div>
-      </article>
-    `).join("");
-
-    grid.querySelectorAll(".card").forEach(c => {
-      c.onclick = () => openModal(c.dataset.id);
-    });
-  }
-
-  const modal = document.getElementById("modal");
-
-  function openModal(id) {
-    const d = ART_DATA.find(x => x.id === id);
-    if (!d) return;
-
-    modal.hidden = false;
-    modal.querySelector(".modal-content").innerHTML = `
-      <img src="${d.image}" alt="${d.title}">
-      <h2>${d.title}</h2>
-      <dl>
-                ${facets.map(f => {
-          if (f.key === "style") {
-            const styles = vals(d, "style");
-            const styleHtml = styles.map(s => {
-              const m = window.ART_MOVEMENTS && window.ART_MOVEMENTS[s];
-              return m ? `${s}（${m.spanLabel}）` : s;
-            }).join("、") || "—";
-            return `<dt>${f.label}</dt><dd>${styleHtml}</dd>`;
-          }
-          return `<dt>${f.label}</dt><dd>${vals(d, f.key).join("、") || "—"}</dd>`;
-        }).join("")}
-        <dt>作品年代</dt><dd>${d.workDate || "—"}</dd>
-        <dt>来源</dt><dd>${d.source || "—"}</dd>
-        <dt>许可</dt><dd>${d.license || "—"}</dd>
-        <dt>备注</dt><dd>${d.note || "—"}</dd>
-      </dl>
-    `;
-  }
-
-  modal.onclick = e => {
-    if (e.target === modal) modal.hidden = true;
-  };
-
-  document.addEventListener("keydown", e => {
-    if (e.key === "Escape") modal.hidden = true;
+    box.appendChild(group);
   });
+}
 
-  document.getElementById("search").oninput = e => {
-    state.q = e.target.value.trim().toLowerCase();
-    render();
-  };
+function match(item) {
+  if (state.q && !allText(item).includes(state.q)) return false;
 
-  buildFilters();
+  for (const f of facets) {
+    const s = state.selected[f.key];
+    if (s.size === 0) continue;
+
+    const itemVals = vals(item, f.key);
+    if (![...s].some(v => itemVals.includes(v))) return false;
+  }
+  return true;
+}
+
+function render() {
+  const grid = document.getElementById("grid");
+  const list = ART_DATA.filter(match);
+  document.getElementById("count").textContent = `共 ${list.length} 条`;
+
+  grid.innerHTML = list.map(d => `
+    <article class="card" data-id="${d.id}">
+      <img src="${d.image}" alt="${d.title}" loading="lazy">
+      <div class="card-body">
+        <h3>${d.title}</h3>
+        <p>${[d.period, ...(d.continent || []), ...(d.country || []), d.category].filter(Boolean).join(" · ")}</p>
+        <div class="tags">
+          ${[...vals(d, "style"), ...vals(d, "costume")].slice(0, 4)
+            .map(t => `<span>${t}</span>`).join("")}
+        </div>
+      </div>
+    </article>
+  `).join("");
+
+  grid.querySelectorAll(".card").forEach(c => {
+    c.onclick = () => openModal(c.dataset.id);
+  });
+}
+
+const modal = document.getElementById("modal");
+
+function openModal(id) {
+  const d = ART_DATA.find(x => x.id === id);
+  if (!d) return;
+
+  modal.hidden = false;
+  modal.querySelector(".modal-content").innerHTML = `
+    <img src="${d.image}" alt="${d.title}">
+    <h2>${d.title}</h2>
+    <dl>
+      ${facets.map(f => {
+        if (f.key === "style") {
+          const styles = vals(d, "style");
+          const styleHtml = styles.map(s => {
+            const m = window.ART_MOVEMENTS && window.ART_MOVEMENTS[s];
+            return m ? `${s}（${m.spanLabel}）` : s;
+          }).join("、") || "—";
+          return `<dt>${f.label}</dt><dd>${styleHtml}</dd>`;
+        }
+        return `<dt>${f.label}</dt><dd>${vals(d, f.key).join("、") || "—"}</dd>`;
+      }).join("")}
+      <dt>作品年代</dt><dd>${d.workDate || "—"}</dd>
+      <dt>来源</dt><dd>${d.source || "—"}</dd>
+      <dt>许可</dt><dd>${d.license || "—"}</dd>
+      <dt>备注</dt><dd>${d.note || "—"}</dd>
+    </dl>
+  `;
+}
+
+modal.onclick = e => {
+  if (e.target === modal) modal.hidden = true;
+};
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") modal.hidden = true;
+});
+
+document.getElementById("search").oninput = e => {
+  state.q = e.target.value.trim().toLowerCase();
   render();
+};
+
+buildFilters();
+render();
 </script>
 </body>
 </html>
