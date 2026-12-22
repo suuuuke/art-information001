@@ -91,10 +91,10 @@ historicalEntity: ["大英帝国"],
   {
   id: "dress-1881",
   title: "连衣裙（1881年，美国）",
-  image: "victorian dress-1881-52.84.16a-b_front_CP4.jpg",
+  image: "victorian-dress-1881-52.84.16a-b_front_CP4.jpg",
   images: [
-    { src: "victorian dress-1881-52.84.16a-b_front_CP4.jpg", label: "正面" },
-    { src: "victorian dress-1881-52.84.16a-b_back_CP4.jpg", label: "背面" }
+    { src: "victorian-dress-1881-52.84.16a-b_front_CP4.jpg", label: "正面" },
+    { src: "victorian-dress-1881-52.84.16a-b_back_CP4.jpg", label: "背面" }
   ],
   period: "维多利亚晚期",
   continent: ["北美洲"],
