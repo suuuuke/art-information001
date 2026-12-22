@@ -139,9 +139,64 @@
     }
     dt { color: #666; }
     dd { margin: 0; }
+
+    .gallery {
+      margin-bottom: 12px;
+    }
+    .thumbs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .thumb {
+      border: 2px solid transparent;
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px;
+      cursor: pointer;
+      flex: 0 0 auto;
+      text-align: center;
+      font-size: 11px;
+      color: #666;
+    }
+    .thumb.active {
+      border-color: #222;
+    }
+    .modal-content .thumb img {
+      width: 72px;
+      height: 72px;
+      max-width: none;
+      max-height: none;
+      object-fit: cover;
+      display: block;
+      border-radius: 4px;
+      margin: 0 0 2px;
+    }
+    .desc {
+      margin-top: 12px;
+    }
+    .desc h3 {
+      font-size: 14px;
+      margin: 0 0 6px;
+    }
+    .desc p {
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 0;
+      color: #333;
+      white-space: pre-line;
+    }
+    .translation-note {
+      font-size: 12px;
+      color: #888;
+      margin-top: 8px;
+    }
+
     @media (max-width: 480px) {
       main { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 10px; }
       .card h3 { font-size: 12px; }
+      .modal-content .thumb img { width: 60px; height: 60px; }
     }
   </style>
 </head>
@@ -190,6 +245,7 @@ function allText(item) {
   return [
     item.title, item.note, item.period, item.workDate,
     item.category, item.medium, item.climate, item.source,
+    item.description, item.translationNote,
     ...(item.continent || []),
     ...(item.country || []),
     ...(item.cultureArea || []),
@@ -275,7 +331,24 @@ function openModal(id) {
 
   modal.hidden = false;
   modal.querySelector(".modal-content").innerHTML = `
-    <img src="${d.image}" alt="${d.title}">
+    ${(() => {
+      const imgs = (d.images && d.images.length) ? d.images : [{ src: d.image, label: "" }];
+      return `
+        <div class="gallery">
+          <img id="modal-main-img" src="${imgs[0].src}" alt="${d.title}">
+          ${imgs.length > 1 ? `
+            <div class="thumbs">
+              ${imgs.map((im, i) => `
+                <button class="thumb ${i === 0 ? "active" : ""}" data-src="${im.src}">
+                  <img src="${im.src}" alt="${im.label || d.title}">
+                  <span>${im.label || ""}</span>
+                </button>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      `;
+    })()}
     <h2>${d.title}</h2>
     <dl>
       ${facets.map(f => {
@@ -294,7 +367,17 @@ function openModal(id) {
       <dt>许可</dt><dd>${d.license || "—"}</dd>
       <dt>备注</dt><dd>${d.note || "—"}</dd>
     </dl>
+    ${d.description ? `<div class="desc"><h3>作品说明</h3><p>${d.description}</p></div>` : ""}
+    ${d.translationNote ? `<p class="translation-note">${d.translationNote}</p>` : ""}
   `;
+
+  modal.querySelectorAll(".thumb").forEach(btn => {
+    btn.onclick = () => {
+      modal.querySelector("#modal-main-img").src = btn.dataset.src;
+      modal.querySelectorAll(".thumb").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    };
+  });
 }
 
 modal.onclick = e => {
