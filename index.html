@@ -229,14 +229,15 @@
 <script src="data.js"></script>
 <script>
 const facets = [
-  { key: "period", label: "时间" },
+  { key: "period", label: "时代/阶段" },
+  { key: "tradition", label: "文化传统" },
   { key: "continent", label: "大洲" },
   { key: "country", label: "国家/地区" },
-  { key: "historicalEntity", label: "历史政体" },
   { key: "cultureArea", label: "文化区域" },
-  { key: "style", label: "风格" },
-  { key: "category", label: "门类" },
-  { key: "medium", label: "媒介" },
+  { key: "historicalEntity", label: "历史政体" },
+  { key: "style", label: "流派/运动" },
+  { key: "category", label: "门类/领域" },
+  { key: "medium", label: "媒介/材质" },
   { key: "scene", label: "场景" },
   { key: "costume", label: "服装要素" }
 ];
@@ -257,13 +258,14 @@ function allText(item) {
     item.title, item.note, item.period, item.workDate,
     item.category, item.medium, item.climate, item.source,
     item.description, item.translationNote,
-    ...(item.continent || []),
-    ...(item.country || []),
-    ...(item.cultureArea || []),
-    ...(item.historicalEntity || []),
-    ...(item.style || []),
-    ...(item.scene || []),
-    ...(item.costume || [])
+    ...vals(item, "tradition"),
+    ...vals(item, "continent"),
+    ...vals(item, "country"),
+    ...vals(item, "cultureArea"),
+    ...vals(item, "historicalEntity"),
+    ...vals(item, "style"),
+    ...vals(item, "scene"),
+    ...vals(item, "costume")
   ].filter(Boolean).join(" ").toLowerCase();
 }
 
@@ -320,7 +322,7 @@ function render() {
       <img src="${d.image}" alt="${d.title}" loading="lazy">
       <div class="card-body">
         <h3>${d.title}</h3>
-        <p>${[d.period, ...(d.continent || []), ...(d.country || []), d.category].filter(Boolean).join(" · ")}</p>
+        <p>${[d.period, ...vals(d, "tradition"), ...vals(d, "country"), d.category].filter(Boolean).join(" · ")}</p>
         <div class="tags">
           ${[...vals(d, "style"), ...vals(d, "costume")].slice(0, 4)
             .map(t => `<span>${t}</span>`).join("")}
