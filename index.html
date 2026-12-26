@@ -236,6 +236,7 @@
 <script src="data.js"></script>
 <script>
 const facets = [
+  { key: "artist", label: "作者" },
   { key: "period", label: "时代/阶段" },
   { key: "tradition", label: "文化传统" },
   { key: "continent", label: "大洲" },
@@ -265,6 +266,7 @@ function allText(item) {
     item.title, item.note, item.period, item.workDate,
     item.category, item.medium, item.climate, item.source,
     item.description, item.translationNote,
+    ...vals(item, "artist"),
     ...vals(item, "tradition"),
     ...vals(item, "continent"),
     ...vals(item, "country"),
@@ -329,7 +331,7 @@ function render() {
       <img src="${d.image}" alt="${d.title}" loading="lazy">
       <div class="card-body">
         <h3>${d.title}</h3>
-        <p>${[d.period, ...vals(d, "tradition"), ...vals(d, "country"), d.category].filter(Boolean).join(" · ")}</p>
+        <p>${[...vals(d, "artist"), d.period, ...vals(d, "tradition"), ...vals(d, "country"), d.category].filter(Boolean).join(" · ")}</p>
         <div class="tags">
           ${[...vals(d, "style"), ...vals(d, "costume")].slice(0, 4)
             .map(t => `<span>${t}</span>`).join("")}
