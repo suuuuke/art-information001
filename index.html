@@ -31,20 +31,23 @@
     }
     #filters {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-direction: column;
+      gap: 6px;
       margin-top: 10px;
     }
     .facet {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
-      align-items: center;
+      align-items: flex-start;
+      width: 100%;
     }
     .facet-label {
       font-size: 12px;
       color: #666;
-      margin-right: 2px;
+      margin-right: 4px;
+      flex: 0 0 84px;
+      line-height: 1.8;
     }
     .chip {
       border: 1px solid #ccc;
@@ -202,12 +205,16 @@
         overflow-y: auto;
         padding-right: 4px;
       }
+      .facet-label {
+        flex: 0 0 76px;
+      }
     }
 
     @media (max-width: 480px) {
       main { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 10px; }
       .card h3 { font-size: 12px; }
       .modal-content .thumb img { width: 60px; height: 60px; }
+      .facet-label { flex: 0 0 72px; font-size: 11px; }
     }
   </style>
 </head>
